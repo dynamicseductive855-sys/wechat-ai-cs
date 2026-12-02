@@ -1,0 +1,14 @@
+{
+  "api_base": "http://127.0.0.1:8000",
+  "webhook_secret": "",
+  "account_id": "default_bot",
+  "listen_chats": [
+    "朋友测试群"
+  ],
+  "bot_aliases": [
+    "小助手"
+  ],
+  "poll_interval": 1.5,
+  "dry_run": true,
+  "http_timeout": 15.0
+}

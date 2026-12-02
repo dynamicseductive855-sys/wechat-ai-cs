@@ -1,0 +1,35 @@
+# Python & Virtual Environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Local Runtime Data & Databases (NEVER commit personal chat history or DBs)
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Local Secrets & Personal Config
+.env
+.env.*
+bridge_config.json
+
+# Debug & Temporary Scripts / Probe Outputs
+_debug_scripts/
+tmp/
+*.log
+
+# OS / IDE Artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

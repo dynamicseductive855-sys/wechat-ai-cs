@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>微信 AI 客服 · 本地控制台</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="aurora" aria-hidden="true">
+    <span class="aurora-blob blob-a"></span>
+    <span class="aurora-blob blob-b"></span>
+    <span class="aurora-blob blob-c"></span>
+  </div>
+
+  <!-- 登录弹窗 -->
+  <div class="modal-mask" id="login-mask">
+    <form class="login-card" id="login-form" autocomplete="off">
+      <div class="login-badge">AI</div>
+      <h1>微信 AI 客服系统</h1>
+      <p class="login-sub">请输入管理员密码进入控制台（默认密码 admin123）</p>
+      <label class="field">
+        <span>管理员密码</span>
+        <input type="password" id="login-password" placeholder="请输入密码" required />
+      </label>
+      <button type="submit" class="btn btn-primary btn-block" id="login-submit">登录</button>
+      <p class="login-hint" id="login-hint">登录后可管理客户、知识库与回复策略</p>
+    </form>
+  </div>
+
+  <div class="app-shell" id="app-shell" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">AI</div>
+        <div class="brand-text">
+          <strong>微信 AI 客服</strong>
+          <span>本地控制台 · 数据不出本机</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="pill" id="status-pill">已连接</span>
+        <span class="pill pill-ghost" id="mode-pill">Mock 模式</span>
+        <button class="btn btn-ghost" id="btn-logout" type="button">退出登录</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav class="sidebar" id="module-nav" role="tablist" aria-label="功能模块">
+        <button class="nav-item is-active" role="tab" data-module="chat" aria-selected="true">
+          <span class="nav-icon">💬</span><span class="nav-label">模拟微信聊天</span>
+        </button>
+        <button class="nav-item" role="tab" data-module="contacts" aria-selected="false">
+          <span class="nav-icon">👥</span><span class="nav-label">客户与聊天记录</span>
+        </button>
+        <button class="nav-item" role="tab" data-module="knowledge" aria-selected="false">
+          <span class="nav-icon">📚</span><span class="nav-label">知识库与自学习</span>
+        </button>
+        <button class="nav-item" role="tab" data-module="settings" aria-selected="false">
+          <span class="nav-icon">⚙️</span><span class="nav-label">人设与风控配置</span>
+        </button>
+        <button class="nav-item" role="tab" data-module="channel" aria-selected="false">
+          <span class="nav-icon">📈</span><span class="nav-label">通道接入与运营数据</span>
+        </button>
+      </nav>
+
+      <main class="content">
+        <!-- 模块一：模拟微信聊天 -->
+        <section class="module is-active" id="module-chat" role="tabpanel">
+          <div class="module-head">
+            <div>
+              <h2>模拟微信聊天</h2>
+              <p class="muted">在这里模拟客户发消息，看看 AI 会怎么回复、依据是什么。支持私聊与群聊@，点 👍 / ✏️ 可以教它说话。</p>
+            </div>
+            <div class="module-actions">
+              <button class="btn btn-ghost" id="btn-new-contact" type="button">新建私聊</button>
+          <button class="btn btn-ghost" id="btn-new-group" type="button">新建微信群</button>
+          <div class="new-contact-form" id="new-contact-form" hidden>
+            <label class="field-inline">
+              <span>昵称</span>
+              <input id="new-contact-nickname" type="text" placeholder="例如：小红书客户" autocomplete="off" />
+            </label>
+            <label class="field-inline">
+              <span>类型</span>
+              <select id="new-contact-type">
+                <option value="dm">私聊</option>
+                <option value="group">群聊</option>
+              </select>
+            </label>
+            <button class="btn btn-primary" id="btn-new-contact-create" type="button">创建</button>
+            <button class="btn btn-ghost" id="btn-new-contact-cancel" type="button">取消</button>
+          </div>
+            </div>
+          </div>
+
+          <div class="chat-layout">
+            <aside class="chat-list card">
+              <div class="card-title">会话列表</div>
+              <div class="chat-list-body" id="chat-contact-list"></div>
+            </aside>
+
+            <div class="chat-main card">
+              <div class="chat-head">
+                <div>
+                  <strong id="chat-title">未选择客户</strong>
+                  <span class="muted" id="chat-subtitle">从左侧选择或新建一个测试客户</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="chat-is-group" />
+                  <span>群聊</span>
+                </label>
+                <label class="switch">
+                  <input type="checkbox" id="chat-mentioned" />
+                  <span>@我</span>
+                </label>
+              </div>
+
+              <div class="bubbles" id="chat-bubbles">
+                <p class="empty-tip">还没有消息，先发一条试试：例如「请问这款多少钱？」</p>
+              </div>
+
+              <form class="composer" id="chat-composer">
+                <textarea id="chat-input" rows="1" placeholder="输入客户消息，Ctrl+Enter 或点发送（可切换图片/语音模拟）"></textarea>
+                <select id="chat-msg-type" title="消息类型">
+                  <option value="text">文字</option>
+                  <option value="image">图片</option>
+                  <option value="voice">语音</option>
+                  <option value="file">文件</option>
+                </select>
+                <button class="btn btn-primary" type="submit">发送</button>
+              </form>
+            </div>
+
+            <aside class="debug-panel card">
+              <div class="card-title">思考依据</div>
+              <div id="debug-body" class="debug-body">
+                <p class="empty-tip">发送一条消息后，这里会显示命中的知识、群聊裁判分数、耗时与是否被风控拦截。</p>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- 模块二：客户与聊天记录 -->
+        <section class="module" id="module-contacts" role="tabpanel">
+          <div class="module-head">
+            <div>
+              <h2>客户与聊天记录</h2>
+              <p class="muted">查看所有客户、导入历史聊天记录（txt / csv / json），并给单个客户设置黑名单或暂停 AI。</p>
+            </div>
+          </div>
+
+          <div class="grid-two">
+            <div class="card">
+              <div class="card-title">客户列表</div>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr><th>客户</th><th>类型</th><th>名单</th><th>AI</th><th>操作</th></tr>
+                  </thead>
+                  <tbody id="contacts-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">导入聊天记录</div>
+              <p class="muted">把导出的聊天记录粘贴进来，系统会学习你们的说话风格（会自动去重）。</p>
+              <textarea id="import-text" rows="7" placeholder="2024-05-01 10:00:00 客户：请问有货吗&#10;2024-05-01 10:01:00 小助手：有的，今天就发"></textarea>
+              <div class="row">
+                <input id="import-contact" placeholder="客户 ID（可留空自动生成）" />
+                <input id="import-file" type="file" accept=".txt,.csv,.json" />
+              </div>
+              <div class="row">
+                <button class="btn btn-ghost" id="btn-fill-sample" type="button">一键填入示例聊天记录</button>
+              </div>
+              <button class="btn btn-primary" id="btn-import" type="button">导入聊天记录</button>
+              <p class="hint" id="import-hint"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 模块三：知识库与自学习 -->
+        <section class="module" id="module-knowledge" role="tabpanel">
+          <div class="module-head">
+            <div>
+              <h2>知识库与自学习</h2>
+              <p class="muted">录入常见问答、导入行业预设包、检索知识条目，并审核 AI 自己攒的「候补话术」。</p>
+            </div>
+          </div>
+
+          <div class="grid-two">
+            <div class="card">
+              <div class="card-title">新增知识</div>
+              <div class="row">
+                <select id="kb-type">
+                  <option value="faq">标准问答</option>
+                  <option value="doc">文档片段</option>
+                  <option value="style_pair">话术</option>
+                </select>
+                <input id="kb-title" placeholder="标题，例如「退换货政策」" />
+              </div>
+              <textarea id="kb-content" rows="4" placeholder="内容，例如：签收起 7 天内可无理由退换，需保持吊牌完好。"></textarea>
+              <div class="row">
+                <input id="kb-tags" placeholder="标签，用逗号分隔（可留空）" />
+                <button class="btn btn-primary" id="btn-kb-add" type="button">保存到知识库</button>
+              </div>
+
+              <div class="divider"></div>
+              <div class="card-title">上传知识文档</div>
+              <p class="muted">支持 .md / .txt / .csv / .json，上传后系统会自动切片入库（重复内容自动跳过）。</p>
+              <div class="row">
+                <input id="kb-doc-file" type="file" accept=".md,.txt,.csv,.json" />
+                <input id="kb-doc-tags" placeholder="标签（可留空）" />
+                <button class="btn btn-ghost" id="btn-kb-upload" type="button">上传并入库</button>
+              </div>
+              <p class="hint" id="kb-upload-hint"></p>
+
+              <div class="divider"></div>
+              <div class="card-title">行业预设包</div>
+              <button class="btn btn-primary" id="btn-import-preset" type="button">一键导入推荐预设</button>
+              <div id="preset-list" class="preset-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">检索知识</div>
+              <div class="row">
+                <input id="kb-search" placeholder="输入关键词，例如「会员折扣」" />
+                <button class="btn btn-ghost" id="btn-kb-search" type="button">检索</button>
+              </div>
+              <div id="kb-search-result" class="stack"></div>
+
+              <div class="divider"></div>
+              <div class="card-title">自学习候补</div>
+              <p class="muted">系统把客户问过、但知识库还没覆盖的问题记在这里，你点「采用」才会真正入库。</p>
+              <div id="candidate-list" class="stack"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">知识库条目</div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>类型</th><th>标题</th><th>内容</th><th>操作</th></tr></thead>
+                <tbody id="kb-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 模块四：人设与风控配置 -->
+        <section class="module" id="module-settings" role="tabpanel">
+          <div class="module-head">
+            <div>
+              <h2>人设与风控配置</h2>
+              <p class="muted">设置客服人设、回复风格、敏感词、黑白名单与群聊规则。先用 Mock 模式把话术调顺，再切真实大模型。</p>
+            </div>
+            <div class="module-actions">
+              <button class="btn btn-primary" id="btn-save-settings" type="button">保存配置</button>
+            </div>
+          </div>
+
+          <div class="grid-two">
+            <div class="card">
+              <div class="card-title">客服人设</div>
+              <label class="field"><span>客服名称</span><input id="set-name" /></label>
+              <label class="field"><span>机器人别名（逗号分隔，用于识别 @）</span><input id="set-aliases" /></label>
+              <label class="field"><span>人设提示词</span><textarea id="set-prompt" rows="5"></textarea></label>
+              <div class="mode-switch">
+                <button class="btn btn-ghost" id="btn-mode-deepseek" type="button">DeepSeek 在线模式</button>
+                <button class="btn btn-ghost" id="btn-mode-mock" type="button">Mock 离线模式</button>
+                <span class="mode-hint" id="mode-switch-hint">当前：Mock 离线（不花钱，适合先看效果）</span>
+              </div>
+              <div class="row">
+                <label class="field"><span>回复模式</span>
+        
+          <select id="set-mode">
+                    <option value="mock">Mock 离线模拟（不花钱）</option>
+                    <option value="openai">OpenAI 兼容接口（DeepSeek 等）</option>
+                  </select>
+                </label>
+                <label class="field"><span>温度</span><input id="set-temperature" type="number" step="0.1" min="0" max="2" /></label>
+              </div>
+              <label class="field"><span>接口地址（Base URL）</span><input id="set-base-url" name="llm_base_url" placeholder="https://api.deepseek.com/v1" /></label>
+              <div class="row">
+                <label class="field"><span>模型名</span><input id="set-model" name="llm_model" placeholder="deepseek-chat" /></label>
+                <label class="field"><span>API Key</span><input id="set-api-key" name="llm_api_key" type="password" placeholder="留空表示不修改" /></label>
+              </div>
+              <p class="hint" id="api-key-hint"></p>
+            </div>
+
+            <div class="card">
+              <div class="card-title">风控与节奏</div>
+              <div class="row">
+                <label class="field"><span>私聊名单模式</span>
+                  <select id="set-dm-mode">
+                    <option value="all">全部回复</option>
+                    <option value="whitelist">仅白名单</option>
+                    <option value="blacklist">黑名单外全回</option>
+                  </select>
+                </label>
+                <label class="field"><span>每分钟全局上限</span><input id="set-rate" type="number" min="1" /></label>
+              </div>
+              <div class="row">
+                <label class="field"><span>去抖合并（秒）</span><input id="set-debounce" name="debounce_seconds" type="number" step="0.1" min="0" /></label>
+                <label class="field"><span>单人冷却（秒）</span><input id="set-cooldown" name="contact_cooldown_seconds" type="number" step="0.1" min="0" /></label>
+              </div>
+              <div class="row">
+                <label class="field"><span>回复延迟最小（毫秒）</span><input id="set-delay-min" type="number" min="0" /></label>
+                <label class="field"><span>回复延迟最大（毫秒）</span><input id="set-delay-max" type="number" min="0" /></label>
+              </div>
+              <label class="field"><span>敏感词（逗号分隔）</span><textarea id="set-sensitive" name="sensitive_words" rows="2"></textarea></label>
+              <div class="row">
+                <label class="switch"><input type="checkbox" id="set-p2-enabled" /><span>启用群聊裁判</span></label>
+                <label class="field"><span>裁判阈值（0~1）</span><input id="set-p2-threshold" type="number" step="0.05" min="0" max="1" /></label>
+              </div>
+              <label class="switch"><input type="checkbox" id="set-auto-learn" /><span>开启自学习（实质问答直接入库）</span></label>
+            </div>
+          </div>
+        </section>
+
+        <!-- 模块五：通道接入与运营数据 -->
+        <section class="module" id="module-channel" role="tabpanel">
+          <div class="module-head">
+            <div>
+              <h2>通道接入与运营数据</h2>
+              <p class="muted">配置 Webhook 通道，查看消息量、回复率与被拦截数量。</p>
+            </div>
+            <div class="module-actions">
+              <button class="btn btn-primary" id="btn-save-channel" type="button">保存通道配置</button>
+            </div>
+          </div>
+
+          <div class="stats-grid" id="stats-grid">
+            <div class="stat-card"><span>总消息</span><strong id="stat-total">0</strong></div>
+            <div class="stat-card"><span>已回复</span><strong id="stat-replies">0</strong></div>
+            <div class="stat-card"><span>回复率</span><strong id="stat-rate">0%</strong></div>
+            <div class="stat-card"><span>被拦截</span><strong id="stat-blocked">0</strong></div>
+            <div class="stat-card"><span>风控静默</span><strong id="stat-suppressed">0</strong></div>
+            <div class="stat-card"><span>平均耗时</span><strong id="stat-latency">0 ms</strong></div>
+          </div>
+
+          <div class="grid-two">
+            <div class="card">
+              <div class="card-title">Webhook 通道</div>
+              <p class="muted">入站地址：<code>POST /api/webhook/inbound</code></p>
+              <label class="field"><span>入站密钥（X-Webhook-Secret，留空则不校验）</span><input id="set-webhook-secret" /></label>
+              <p class="muted hint-warn" id="webhook-secret-hint">
+                默认只监听 127.0.0.1，外网访问不到。若要用反向代理或把服务暴露到公网，<b>必须先设置密钥</b>：
+                监听非本机地址且密钥为空时，入站 Webhook 会被直接拒绝（403），启动日志也会告警。
+              </p>
+              <label class="field"><span>出站回调地址（后台异步推送，失败自动重试，可在用量日志查看）</span><input id="set-outbound-url" placeholder="http://127.0.0.1:9000/callback" /></label>
+              <div class="row">
+                <button class="btn btn-ghost" id="btn-refresh-stats" type="button">刷新运营数据</button>
+                <button class="btn btn-ghost" id="btn-clear-dry" type="button">清理试跑记录</button>
+                <button class="btn btn-primary" id="btn-webhook-test" type="button">发送测试 Webhook</button>
+              </div>
+              <pre class="webhook-test-result" id="webhook-test-result" hidden></pre>
+            </div>
+
+            <div class="card">
+              <div class="card-title">最近消息日志</div>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead><tr><th>时间</th><th>客户</th><th>状态</th><th>原因</th><th>耗时</th></tr></thead>
+                  <tbody id="log-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
